@@ -1,0 +1,10 @@
+{
+  "name": "opencode-mods",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Installs or updates melunko's OpenCode mods with one command.",
+  "license": "MIT",
+  "bin": "install.mjs",
+  "files": ["install.mjs"],
+  "engines": { "node": ">=18" }
+}
