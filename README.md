@@ -1,28 +1,35 @@
-# OpenCode mods
+# OpenCode mods · desktop edition
 
-Three mods for the [OpenCode](https://opencode.ai) terminal, installed or updated with one command. [Wersja polska](README.pl.md)
-
-```sh
-npx -y github:melunko/opencode-mods
-```
-
-Run it again whenever you want the newest versions, then restart OpenCode. Requires OpenCode 2.6.7 or newer, Node.js 18 or
-newer and git.
+Three mods for the [OpenCode](https://opencode.ai) desktop app. [Wersja polska](README.pl.md)
 
 | Mod | What it does |
 | --- | --- |
-| [quality-opencode](https://github.com/melunko/quality-opencode) | Everyday comfort: the agent's steps and pictures live, one plain menu, questions instead of guesses, a safety net |
+| [quality-opencode](https://github.com/melunko/quality-opencode) | Everyday comfort: questions instead of guesses, steps, plan approval, next steps, better prompts, a safety net |
 | [opencode-voice-mod](https://github.com/melunko/opencode-voice-mod) | Voice dictation with a live preview |
-| [opencode-routing](https://github.com/melunko/opencode-routing) | Helpers on models you pick by hand, and better coding for the agent itself |
+| [opencode-routing](https://github.com/melunko/opencode-routing) | Choose when a conversation is summarised, better coding for the agent, and helpers on models you pick by hand |
 
-The command only runs `opencode plugin add` and `opencode plugin update` for these three. Your other plugins stay as they are.
+## Install
 
-Want just one, or have no Node.js? Use OpenCode itself:
+Requires the [OpenCode desktop app](https://opencode.ai/download) 2.7 or newer and git. Open `~/.config/opencode/opencode.jsonc`
+(on Windows `C:\Users\<you>\.config\opencode\opencode.jsonc`) and add the mods you want to `plugins`:
+
+```jsonc
+{
+  "plugins": [
+    "github:melunko/quality-opencode#main",
+    "github:melunko/opencode-voice-mod#main",
+    "github:melunko/opencode-routing#main"
+  ]
+}
+```
+
+Restart OpenCode and allow the mods when it asks. They update themselves: OpenCode looks for new versions at every start and
+once a day.
+
+On Windows with Node.js one command does the same, and moves older entries of these mods to the self-updating ones:
 
 ```sh
-opencode plugin add github:melunko/quality-opencode
-opencode plugin update github:melunko/quality-opencode
-opencode plugin remove github:melunko/quality-opencode
+npx -y --allow-git=root github:melunko/opencode-mods
 ```
 
 MIT
