@@ -81,6 +81,7 @@
 
     Write-Host ''
     $failed = $false
+    $tries = 4
     foreach ($mod in $chosen) {
         Write-Host "  $($mod.Name): " -NoNewline
         # "#main" tells OpenCode to follow the branch: it looks for a new version at every start and once a day.
@@ -92,7 +93,12 @@
             Write-Host (Text 'failed' 'nie udało się') -ForegroundColor Red
             Write-Host $said.Trim()
         } elseif ($said -match 'already configured') {
-            & $program plugin update $target 2>&1 | Out-Null # needs the app's server; without it the next start does the same
+            # Needs the app's server, which may be busy reloading after the last mod. Without it the next start does the same.
+            for ($try = 1; $try -le $tries; $try++) {
+                & $program plugin update $target 2>&1 | Out-Null
+                if ($LASTEXITCODE -eq 0) { break }
+                if ($try -lt $tries) { Start-Sleep -Seconds 3 } else { $tries = 1 }
+            }
             Write-Host $(if ($LASTEXITCODE -eq 0) { Text 'up to date' 'aktualny' } else { Text 'updates at the next start of OpenCode' 'zaktualizuje się przy starcie OpenCode' }) -ForegroundColor Green
         } else { Write-Host (Text 'installed' 'zainstalowany') -ForegroundColor Green }
     }
