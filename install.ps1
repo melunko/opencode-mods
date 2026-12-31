@@ -79,8 +79,21 @@
         return
     }
 
+    # OpenCode cannot add a mod to a file that is empty or starts with the invisible mark some Windows editors put there.
+    foreach ($name in 'opencode.json', 'opencode.jsonc') {
+        $file = Join-Path $folder $name
+        if (-not (Test-Path -LiteralPath $file)) { continue }
+        try {
+            $text = [IO.File]::ReadAllText($file)
+            $start = [BitConverter]::ToString([IO.File]::ReadAllBytes($file), 0, [Math]::Min(3, (Get-Item -LiteralPath $file -Force).Length))
+            if (-not $text.Trim()) { [IO.File]::WriteAllText($file, "{}`n") }
+            elseif ($start -match '^(EF-BB-BF|FF-FE|FE-FF)') { [IO.File]::WriteAllText($file, $text) }
+        } catch { } # then OpenCode itself says what is wrong
+    }
+
     Write-Host ''
     $failed = $false
+    $broken = $false
     $tries = 4
     foreach ($mod in $chosen) {
         Write-Host "  $($mod.Name): " -NoNewline
@@ -91,6 +104,13 @@
         if ($LASTEXITCODE -ne 0) {
             $failed = $true
             Write-Host (Text 'failed' 'nie udało się') -ForegroundColor Red
+            if ($said -match 'Invalid (global|plugins) configuration: (.+)') {
+                $broken = $true
+                Write-Host (Text "`nOpenCode cannot read its settings file, so no mod can be added:" "`nOpenCode nie może odczytać swojego pliku ustawień, więc nie da się dodać żadnego moda:") -ForegroundColor Yellow
+                Write-Host "  $($Matches[2].Trim())"
+                Write-Host (Text 'There is a mistake in it, often a missing comma or a single \ in a path. Correct it and run the command again.' 'Jest w nim błąd, często brak przecinka albo pojedynczy \ w ścieżce. Popraw go i uruchom komendę jeszcze raz.')
+                break
+            }
             Write-Host $said.Trim()
         } elseif ($said -match 'already configured') {
             # Needs the app's server, which may be busy reloading after the last mod. Without it the next start does the same.
@@ -102,6 +122,7 @@
             Write-Host $(if ($LASTEXITCODE -eq 0) { Text 'up to date' 'aktualny' } else { Text 'updates at the next start of OpenCode' 'zaktualizuje się przy starcie OpenCode' }) -ForegroundColor Green
         } else { Write-Host (Text 'installed' 'zainstalowany') -ForegroundColor Green }
     }
+    if ($broken) { return }
     if ($failed) { Write-Host (Text "`nSomething failed. Check the connection and run the command again." "`nCoś się nie udało. Sprawdź połączenie i uruchom komendę jeszcze raz.") -ForegroundColor Yellow }
 
     $byHand = Text 'Restart OpenCode and allow the mods when it asks. Later they update themselves.' 'Uruchom OpenCode ponownie i zezwól na mody, gdy zapyta. Potem aktualizują się same.'

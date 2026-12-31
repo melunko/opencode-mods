@@ -1,6 +1,6 @@
 {
   "name": "opencode-mods",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "type": "module",
   "description": "Installs melunko's mods for the OpenCode desktop app with one command.",
   "license": "MIT",
