@@ -21,8 +21,8 @@ Komenda szuka Gita i [aplikacji desktopowej OpenCode](https://opencode.ai/downlo
 moda albo brakujący program, Enter zaczyna, Esc anuluje. Brakujące programy pochodzą z winget Microsoftu i nic się nie instaluje, zanim naciśniesz Enter.
 Możesz najpierw [przeczytać skrypt](install.ps1).
 
-Ta sama komenda później aktualizuje mody. Aktualizują się też same: OpenCode szuka nowych wersji przy każdym starcie i raz dziennie. Potem uruchom
-OpenCode ponownie i zezwól na mody, gdy zapyta.
+Ta sama komenda później aktualizuje mody. Aktualizują się też same: OpenCode szuka nowych wersji przy każdym starcie i raz dziennie. Na końcu
+komenda pyta, czy uruchomić ponownie wszystkie otwarte OpenCode. Przerywa to pracującego agenta. Zezwól na mody, gdy OpenCode zapyta.
 
 ### Ręcznie albo w innym systemie
 

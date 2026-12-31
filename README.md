@@ -21,8 +21,8 @@ It looks for Git and the [OpenCode desktop app](https://opencode.ai/download) an
 program on or off, Enter starts, Esc cancels. Missing programs come from Microsoft's winget, and nothing is installed before you press Enter. You can
 [read the script](install.ps1) first.
 
-The same command updates the mods later. They also update themselves: OpenCode looks for new versions at every start and once a day. Restart OpenCode
-afterwards and allow the mods when it asks.
+The same command updates the mods later. They also update themselves: OpenCode looks for new versions at every start and once a day. At the end
+it asks whether to restart every open OpenCode, which stops an agent that is working. Allow the mods when OpenCode asks.
 
 ### By hand, or on another system
 

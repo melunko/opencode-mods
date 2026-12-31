@@ -103,5 +103,45 @@
         } else { Write-Host (Text 'installed' 'zainstalowany') -ForegroundColor Green }
     }
     if ($failed) { Write-Host (Text "`nSomething failed. Check the connection and run the command again." "`nCoś się nie udało. Sprawdź połączenie i uruchom komendę jeszcze raz.") -ForegroundColor Yellow }
-    Write-Host (Text "`nRestart OpenCode and allow the mods when it asks. Later they update themselves." "`nUruchom OpenCode ponownie i zezwól na mody, gdy zapyta. Potem aktualizują się same.")
+
+    $byHand = Text 'Restart OpenCode and allow the mods when it asks. Later they update themselves.' 'Uruchom OpenCode ponownie i zezwól na mody, gdy zapyta. Potem aktualizują się same.'
+    $apps = @(Get-Process -Name opencode-desktop -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq (Get-Process -Id $PID).SessionId })
+    # In OpenCode's own terminal a restart would end this script half way.
+    $inside = $false
+    for ($id = $PID; $asks -and $apps -and $id; $id = $parent.ParentProcessId) {
+        $parent = Get-CimInstance Win32_Process -Filter "ProcessId=$id" -ErrorAction SilentlyContinue
+        if ($parent.Name -like 'opencode*') { $inside = $true; break }
+    }
+    if (-not $asks -or -not $apps -or $inside) { Write-Host "`n$byHand"; return }
+
+    Write-Host (Text "`nRestart every open OpenCode now, to finish? An agent that is working will be stopped." "`nUruchomić teraz ponownie wszystkie otwarte OpenCode, żeby dokończyć? Agent, który właśnie pracuje, zostanie przerwany.") -ForegroundColor Magenta
+    Write-Host (Text '  Y: yes   N: not now ' '  T: tak   N: nie teraz ') -NoNewline
+    do { $key = [Console]::ReadKey($true).Key } until ($key -in 'Y', 'T', 'N', 'Escape')
+    Write-Host ''
+    if ($key -in 'N', 'Escape') { Write-Host $byHand; return }
+    foreach ($app in $apps) { $app | Add-Member -NotePropertyName From -NotePropertyValue $app.Path } # unknown once it has ended
+    # Asked to end the way Windows does it before an update, never killed: OpenCode saves what it has. The X may only hide it.
+    try {
+        Add-Type -Namespace ReipMods -Name RestartManager -MemberDefinition @'
+[StructLayout(LayoutKind.Sequential)] public struct App { public int Id; public long Started; }
+[DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)] public static extern int RmStartSession(out uint session, int flags, System.Text.StringBuilder key);
+[DllImport("rstrtmgr.dll", CharSet = CharSet.Unicode)] public static extern int RmRegisterResources(uint session, uint files, string[] names, uint apps, App[] app, uint services, string[] service);
+[DllImport("rstrtmgr.dll")] public static extern int RmShutdown(uint session, uint flags, IntPtr progress);
+[DllImport("rstrtmgr.dll")] public static extern int RmEndSession(uint session);
+'@
+        $open = [ReipMods.RestartManager+App[]]@($apps | ForEach-Object { $one = New-Object ReipMods.RestartManager+App; $one.Id = $_.Id; $one.Started = $_.StartTime.ToFileTimeUtc(); $one })
+        $session = [uint32]0
+        [void][ReipMods.RestartManager]::RmStartSession([ref]$session, 0, (New-Object Text.StringBuilder 64))
+        [void][ReipMods.RestartManager]::RmRegisterResources($session, 0, $null, $open.Count, $open, 0, $null)
+        [void][ReipMods.RestartManager]::RmShutdown($session, 0, [IntPtr]::Zero)
+        [void][ReipMods.RestartManager]::RmEndSession($session)
+        $apps | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
+    } catch { } # some companies forbid this in PowerShell
+    $closed = @($apps | Where-Object { $_.HasExited })
+    if ($closed.Count -lt $apps.Count) { Write-Host (Text 'An OpenCode did not close. Quit it yourself and start it again.' 'Jeden z OpenCode się nie zamknął. Zakończ go i uruchom ponownie.') -ForegroundColor Yellow }
+    if (-not $closed) { return }
+    & $program service restart 2>&1 | Out-Null # its server goes on without the windows
+    # Through Explorer: started from here the app would belong to this window and end with it.
+    $closed | ForEach-Object { $_.From } | Select-Object -Unique | ForEach-Object { & (Join-Path $env:SystemRoot 'explorer.exe') "`"$_`"" }
+    Write-Host (Text 'OpenCode is starting. Allow the mods when it asks. Later they update themselves.' 'OpenCode się uruchamia. Zezwól na mody, gdy zapyta. Potem aktualizują się same.') -ForegroundColor Green
 }
